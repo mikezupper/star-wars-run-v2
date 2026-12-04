@@ -7,7 +7,7 @@
 // plain text of its first positional argument.
 import Parser from 'wikiparser-node';
 
-import type { Field, ParsedArticle, Rich, Run } from '../../domain/article.js';
+import type { Field, LeadBlock, ParsedArticle, Rich, Run } from '../../domain/article.js';
 
 export type { Field, ParsedArticle, Rich, Run } from '../../domain/article.js';
 
@@ -18,6 +18,8 @@ interface Node {
   readonly data?: string;
   readonly innerText?: string;
   readonly childNodes: readonly Node[];
+  /** The node's wikitext, as written. */
+  toString(): string;
 }
 
 /** Top-of-article templates that are layout, not an infobox, even with named parameters. */
@@ -38,6 +40,7 @@ const NOT_INFOBOX = new Set([
   'Citation',
   'Rhere',
   'Redirect',
+  'Succession_box',
 ]);
 
 /** Infobox fields that hold images or presentation, not facts. */
@@ -45,14 +48,6 @@ const SKIP_FIELD = /^(?:name|type|image\d*|option\d*|imagebg|caption\d*|width)$/
 
 /** A separator inside rich text: a new list item, or a line break. */
 const BREAK = '\u0000';
-
-/**
- * The last stage to parse: every one but wikiparser-node 2's `list-range`, which nests each list
- * item's nodes inside the item. The walks here read a list as its marker followed by the line's
- * nodes, as 1.x parsed it, so with that stage they dropped the items: 2,727 leads lost text
- * (swr-3o5).
- */
-export const PARSE_UP_TO = 'converter';
 
 const templateName = (node: Node): string => (node.name ?? '').replace(/^Template:/, '').trim();
 
@@ -250,18 +245,31 @@ const namedCount = (node: Node): number =>
 /**
  * The infobox: of the top-level templates that aren't layout or maintenance banners, the one
  * with the most named fields (at least two). Banners such as `MultipleIssues` also take named
- * parameters and can come first.
+ * parameters and can come first. A template on a list line counts only when it spans lines: a
+ * citation there (`*{{HasbroCite|name=…|set=…}}`) is one line, while an infobox that a stray
+ * line runs into (D/Square Decoder's `*[[…]] {{Mo}}{{Device`) has a field per line (swr-ehw).
  */
 const infobox = (top: readonly Node[]): Node | undefined =>
-  top
+  [
+    ...top,
+    ...top
+      .filter((n) => n.type === 'list-range')
+      .flatMap((n) => n.childNodes)
+      .filter((n) => n.toString().includes('\n')),
+  ]
     .filter((n) => n.type === 'template' && !NOT_INFOBOX.has(templateName(n)) && namedCount(n) >= 2)
     .reduce<Node | undefined>(
       (best, n) => (best === undefined || namedCount(n) > namedCount(best) ? n : best),
       undefined,
     );
 
-/** The lead: top-level lines before the first heading, minus lines that hold only templates. */
-function lead(top: readonly Node[]): Rich[] {
+/**
+ * The lead: top-level lines before the first heading, as paragraphs and lists. wikiparser-node
+ * parses a list line into its marker (`list`) and the item's nodes (`list-range`). A `*` or `#`
+ * line is a list item, nested ones (`**`) included; a `:` or `;` line is indented text and stays
+ * in its paragraph. Lines and items that hold only templates go.
+ */
+function lead(top: readonly Node[]): LeadBlock[] {
   const lines: Node[][] = [[]];
   for (const node of top) {
     if (node.type === 'heading') break;
@@ -275,27 +283,55 @@ function lead(top: readonly Node[]): Rich[] {
       lines.at(-1)?.push(node);
     }
   }
-  const prose = (line: Node[]) =>
+  const prose = (line: readonly Node[]) =>
     line.some(
       (n) =>
         n.type === 'link' ||
         (n.type === 'text' && (n.data ?? '').trim() !== '') ||
         n.type === 'quote',
     );
-  const paragraphs: Rich[] = [];
-  let current: Run[] = [];
+  const text = (input: readonly Run[]): Rich =>
+    tidy(input).map((r) => ('link' in r ? r : { text: r.text.replaceAll(BREAK, ' ') }));
+  const blocks: LeadBlock[] = [];
+  let paragraph: Run[] = [];
+  let items: Rich[] = [];
+  let ordered = false;
+  const endParagraph = () => {
+    const p = text(paragraph);
+    if (p.length > 0) blocks.push(p);
+    paragraph = [];
+  };
+  const endList = () => {
+    if (items.length > 0) blocks.push(ordered ? { items, ordered: true } : { items });
+    items = [];
+  };
   for (const line of lines) {
-    if (line.length === 0 || !prose(line)) {
-      if (current.length > 0) paragraphs.push(tidy(current));
-      current = [];
-    } else {
-      current.push(...(current.length > 0 ? [{ text: ' ' }] : []), ...runs(line));
+    const [first, ...rest] = line;
+    const marker =
+      first?.type === 'list'
+        ? first.childNodes
+            .map((c) => c.data ?? '')
+            .join('')
+            .trim()
+        : '';
+    const content =
+      marker === '' ? line : rest.flatMap((n) => (n.type === 'list-range' ? n.childNodes : [n]));
+    if (/^[*#]/.test(marker)) {
+      endParagraph();
+      // A `*` list right after a `#` list, or the reverse, is a second list.
+      if (items.length > 0 && ordered !== marker.startsWith('#')) endList();
+      ordered = marker.startsWith('#');
+      const item = prose(content) ? text(runs(content)) : [];
+      if (item.length > 0) items.push(item);
+      continue;
     }
+    endList();
+    if (content.length === 0 || !prose(content)) endParagraph();
+    else paragraph.push(...(paragraph.length > 0 ? [{ text: ' ' }] : []), ...runs(content));
   }
-  if (current.length > 0) paragraphs.push(tidy(current));
-  return paragraphs
-    .map((p) => p.map((r) => ('link' in r ? r : { text: r.text.replaceAll(BREAK, ' ') })))
-    .filter((p) => p.length > 0);
+  endParagraph();
+  endList();
+  return blocks;
 }
 
 /** Cut wikitext at its first section heading: everything this module reads comes before. */
@@ -309,7 +345,7 @@ export const opening = (wikitext: string): string => {
  * those whose title ends in `/Legends` (the canon article has the plain title), which may not.
  */
 export function parseArticle(title: string, wikitext: string): ParsedArticle {
-  const root = Parser.parse(opening(wikitext), false, PARSE_UP_TO) as unknown as Node;
+  const root = Parser.parse(opening(wikitext)) as unknown as Node;
   const top = root.childNodes;
   const topTemplate = top.find((n) => n.type === 'template' && templateName(n) === 'Top');
   const topParameters =

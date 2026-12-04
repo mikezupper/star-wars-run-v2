@@ -51,10 +51,11 @@ The three files the app needs are in `dist-api/`: `pages.sqlite`, `archive.duckd
 If a change alters the format of `pages.sqlite`, which is rare and its commit says so, rebuild the
 data with that commit before deploying it.
 
-Since `swr-3o5` (December 2026), the build writes `archive.duckdb` with DuckDB 2.0, in a storage
-format that API images from before that commit can't open. The newer images read the older
-archive too, so deploy the image first and the data after it. Rolling the image back past
-`swr-3o5` means rolling the data back as well.
+Two changes in December 2026 work the same way. Since `swr-3o5`, the build writes
+`archive.duckdb` with DuckDB 2.0, in a storage format that older API images can't open. Since
+`swr-ehw`, a lead in `pages.sqlite` can hold lists, which older images can't render. The newer
+images read the older data too, so deploy the image first and the data after it. Rolling the
+image back past either commit means rolling the data back as well.
 
 ### Put it in a volume
 

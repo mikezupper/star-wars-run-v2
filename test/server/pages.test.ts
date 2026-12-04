@@ -23,6 +23,17 @@ for (const title of ['U', 'Unknown pilot']) {
   };
   articles.set(title, article);
 }
+articles.set('Listed pilot', {
+  title: 'Listed pilot',
+  era: 'canon',
+  kind: 'Character',
+  fields: [],
+  lead: [
+    [{ text: 'Flew these:' }],
+    { items: [[{ text: 'Luke', link: 'Luke Skywalker' }], [{ text: 'Kyberwing' }]] },
+    { items: [[{ text: 'First' }]], ordered: true },
+  ],
+});
 const data = { ...fixture, articles, archive: buildArchive(articles.values()) };
 const assets = {
   stylesheet: '/assets/site.css',
@@ -85,6 +96,17 @@ describe('pages rendered on request', () => {
     const html = await res.text();
     expect(html).toContain('Luke Skywalker');
     expect(html).toContain('href="/assets/site.css"');
+  });
+
+  it("render a lead's lists as lists, and index their items for search", async () => {
+    const page = await (await get('/characters/listed-pilot/')).text();
+    // The lead onward, without Gyral's server markers between rendered items.
+    const html = page.slice(page.indexOf('Flew these:')).replace(/<!--.*?-->/g, '');
+    const list = /<ul>(.*?)<\/ul>/s.exec(html)?.[1] ?? '';
+    expect(list).toContain('<a href="/characters/luke-skywalker/">Luke</a>');
+    expect(list).toMatch(/<li>\s*Kyberwing\s*<\/li>/);
+    expect(html).toMatch(/<ol>\s*<li>\s*First\s*<\/li>\s*<\/ol>/);
+    expect(pages.search.search('kyberwing').results[0]?.path).toBe('/characters/listed-pilot/');
   });
 
   it('answer a revisit with 304 and no body', async () => {

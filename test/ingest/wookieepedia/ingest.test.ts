@@ -104,12 +104,21 @@ describe('link resolution', () => {
     const article: ParsedArticle = {
       era: 'canon',
       fields: [{ name: 'species', items: [[{ text: 'Humans', link: 'Humans' }]] }],
-      lead: [[{ text: 'Knew ' }, { text: 'Nobody', link: 'Nobody' }, { text: '.' }]],
+      lead: [
+        [{ text: 'Knew ' }, { text: 'Nobody', link: 'Nobody' }, { text: '.' }],
+        {
+          items: [[{ text: 'humans', link: 'humans' }], [{ text: 'Nobody', link: 'Nobody' }]],
+          ordered: true,
+        },
+      ],
     };
     expect(resolveLinks(article, titles)).toEqual({
       era: 'canon',
       fields: [{ name: 'species', items: [[{ text: 'Humans', link: 'Human' }]] }],
-      lead: [[{ text: 'Knew Nobody.' }]],
+      lead: [
+        [{ text: 'Knew Nobody.' }],
+        { items: [[{ text: 'humans', link: 'Human' }], [{ text: 'Nobody' }]], ordered: true },
+      ],
     });
   });
 

@@ -7,7 +7,8 @@ import type { ArticleRecord, ParsedArticle } from '../../domain/article.js';
 export type { ArticleRecord } from '../../domain/article.js';
 
 // 3: articles carry `counterpart`, their twin in the other continuity (swr-a7s).
-export const SNAPSHOT_VERSION = 3;
+// 4: the lead holds lists as well as paragraphs (swr-ehw).
+export const SNAPSHOT_VERSION = 4;
 export const SHARD_SIZE = 20_000;
 
 /** One serialized article, with the two facts meta.json counts, so nobody re-parses it. */

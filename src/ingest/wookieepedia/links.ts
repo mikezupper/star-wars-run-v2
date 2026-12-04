@@ -64,7 +64,11 @@ export const resolveLinks = (article: ParsedArticle, titles: Titles): ParsedArti
       name: f.name,
       items: f.items.map((i) => resolveRich(i, titles)),
     })),
-    lead: article.lead.map((p) => resolveRich(p, titles)),
+    lead: article.lead.map((block) =>
+      'items' in block
+        ? { ...block, items: block.items.map((i) => resolveRich(i, titles)) }
+        : resolveRich(block, titles),
+    ),
     ...(article.appearances === undefined ? {} : { appearances: article.appearances }),
   };
 };

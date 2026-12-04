@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { blockTexts } from '../../../src/domain/article.js';
 import {
   decodeEntities,
   normaliseTitle,
@@ -67,10 +68,10 @@ describe('real articles', { timeout: 30_000 }, () => {
   });
 
   it('takes the lead paragraphs, without the epigraph quote', () => {
-    const first = show(luke.lead[0] ?? []);
+    const first = show(luke.lead.flatMap(blockTexts)[0] ?? []);
     expect(first).toMatch(/^Luke Skywalker, a \[Force-sensitive→Force-sensitive\]/);
     expect(first).toContain('[Galactic Empire→Galactic Empire]');
-    expect(luke.lead.map(show).join(' ')).not.toContain('I am a Jedi');
+    expect(luke.lead.flatMap(blockTexts).map(show).join(' ')).not.toContain('I am a Jedi');
   });
 
   it('finds the infobox past maintenance banners that also have named fields', () => {
@@ -94,7 +95,9 @@ describe('real articles', { timeout: 30_000 }, () => {
   it('keeps every value as text and links only: no wikitext survives', () => {
     for (const file of readdirSync(DIR).filter((f) => f.endsWith('.wikitext'))) {
       const article = parseArticle(file, readFileSync(new URL(file, DIR), 'utf8'));
-      const all = [...article.fields.flatMap((f) => f.items), ...article.lead].map(show).join('\n');
+      const all = [...article.fields.flatMap((f) => f.items), ...article.lead.flatMap(blockTexts)]
+        .map(show)
+        .join('\n');
       expect(all, file).not.toMatch(/\{\{|\}\}|<ref|<!--|\[\[|'''/);
     }
   });
@@ -112,7 +115,8 @@ describe('real articles', { timeout: 30_000 }, () => {
               era: a.era,
               kind: a.kind,
               fields: Object.fromEntries(a.fields.map((f) => [f.name, f.items.map(show)])),
-              lead: a.lead.map(show),
+              // A paragraph is a string; a list, an array of its items.
+              lead: a.lead.map((b) => ('items' in b ? b.items.map(show) : show(b))),
             },
           ];
         }),
@@ -124,7 +128,15 @@ describe('real articles', { timeout: 30_000 }, () => {
 });
 
 describe('edge cases', () => {
-  const lead = (wikitext: string) => parseArticle('X', wikitext).lead.map(show);
+  // A list shows as `• item • item`, `#` lists as `1. item 2. item`.
+  const lead = (wikitext: string) =>
+    parseArticle('X', wikitext).lead.map((block) =>
+      'items' in block
+        ? block.items
+            .map((item, i) => `${block.ordered ? `${String(i + 1)}.` : '•'} ${show(item)}`)
+            .join(' ')
+        : show(block),
+    );
 
   it('keeps only the text of interwiki and namespace links, and of external links', () => {
     expect(
@@ -155,13 +167,50 @@ describe('edge cases', () => {
     });
   });
 
-  it('keeps the text and links of list items in the lead', () => {
-    // wikiparser-node 2 builds list items by default, and the walk dropped them (swr-3o5).
-    const text = lead(
-      'It has these insert sets:\n* [[Darth Maul|25 Years of Darth Maul]]\n* Embrace the Darkside',
-    ).join('\n');
-    expect(text).toContain('[25 Years of Darth Maul→Darth Maul]');
-    expect(text).toContain('Embrace the Darkside');
+  it('reads * and # lines in the lead as lists, apart from its paragraphs', () => {
+    // wikiparser-node 2 nests each list item's nodes in a list-range node (swr-3o5, swr-ehw).
+    expect(
+      lead(
+        'It has these insert sets:\n* [[Darth Maul|25 Years of Darth Maul]]\n** Nested\n' +
+          '* {{SideshowCite|x=1|y=2}}\n* Embrace the Darkside\nAfter.\n\n# One\n# Two',
+      ),
+    ).toEqual([
+      'It has these insert sets:',
+      '• [25 Years of Darth Maul→Darth Maul] • Nested • Embrace the Darkside',
+      'After.',
+      '1. One 2. Two',
+    ]);
+  });
+
+  it('keeps : and ; lines in their paragraph, without the marker', () => {
+    expect(lead('Lead.\n:Indented [[Note]].\n;Term')).toEqual(['Lead. Indented [Note→Note]. Term']);
+  });
+
+  it("doesn't take a template on a list line for the infobox", () => {
+    const article = parseArticle(
+      'X/Sources',
+      'Sources.\n* {{HasbroCite|name=Figure|set=Set|link=x}}\n* {{HasbroCite|name=Other|set=Set}}',
+    );
+    expect(article.kind).toBeUndefined();
+    expect(article.fields).toEqual([]);
+  });
+
+  it('still finds an infobox that starts on a list line, written over several lines', () => {
+    // D/Square Decoder: an appearance line runs into its {{Device}} infobox.
+    const article = parseArticle(
+      'X',
+      '*[[Book]] {{Mo}}{{Device\n|name=D\n|manufacturer=[[Fedukowski]]\n|locations=Bases\n}}\nA decoder.',
+    );
+    expect(article.kind).toBe('Device');
+    expect(article.fields.map((f) => f.name)).toEqual(['manufacturer', 'locations']);
+  });
+
+  it("doesn't take a succession box for the infobox", () => {
+    const article = parseArticle(
+      'X',
+      '{{Succession_box\n|title=Era\n|before=A\n|after=B\n}}\nText.',
+    );
+    expect(article.kind).toBeUndefined();
   });
 
   it('cuts at the first section heading', () => {
@@ -194,6 +243,8 @@ describe('any wikitext', () => {
     "''",
     "'''",
     '\n*',
+    '\n#',
+    '\n:',
     '<br />',
     '[[File:x.png]]',
     '[[Category:X]]',
@@ -213,7 +264,9 @@ describe('any wikitext', () => {
           'X',
           `{{Thing\n|a=${pieces.join('')}\n|b=x\n}}\n${pieces.join('')}`,
         );
-        const out = [...article.fields.flatMap((f) => f.items), ...article.lead].map(show).join('');
+        const out = [...article.fields.flatMap((f) => f.items), ...article.lead.flatMap(blockTexts)]
+          .map(show)
+          .join('');
         expect(out).not.toMatch(/<ref|<!--|\[\[File|\[\[Category/);
       }),
       { numRuns: 300 },

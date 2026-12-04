@@ -13,6 +13,23 @@ Each entry has four parts:
 
 ---
 
+## Citations on list lines became infoboxes, and lead lists ran into their paragraph (2026-12-04)
+
+- **Symptom:** "Galactic Empire/Legends/Sources" had the kind HasbroCite, with four facts
+  taken from a citation: eight articles in all, among them two era overviews filed under
+  Galaxy because of a Hyperspace website citation. Leads ran their lists into one paragraph:
+  "insert sets: 25 Years of Darth Maul Embrace the Darkside".
+- **Cause:** wikiparser-node 1.x left a list line's nodes at the top level. The infobox is the
+  top-level template with the most named fields, so a citation with two named parameters on a
+  `*` line qualified, and the lead read each list line as more of its paragraph.
+- **Fix:** read wikiparser-node 2's `list-range` stage, which nests a line's nodes in its item
+  (`swr-ehw`). The lead keeps `*` and `#` lines as lists. A template inside an item is the
+  infobox only when it spans lines, as an infobox does and a citation doesn't: D/Square
+  Decoder's `{{Device}}` starts on an appearance line.
+- **Guard:** unit tests for a lead with lists, a `/Sources` list of citations and a multi-line
+  infobox on a list line. A full build compared with the previous one: 2,712 leads changed
+  shape only, 15 lost a trailing comma or semicolon per item, and no link changed.
+
 ## wikiparser-node 2 dropped list items from 2,727 leads (2026-12-04)
 
 - **Symptom:** after the upgrade from wikiparser-node 1.48 to 2.2.1, `pnpm check` passed, but
@@ -22,9 +39,9 @@ Each entry has four parts:
   nests each item's nodes inside it. The lead's walk reads a list as its marker followed by
   the line's nodes, as 1.x parsed it, so it skipped the items. None of the fifteen fixtures
   has a list in its lead.
-- **Fix:** both parse calls stop at the stage before it (`PARSE_UP_TO` in
-  `src/ingest/wookieepedia/wikitext.ts`, `swr-3o5`). A full build's article records then
-  matched the 1.48 build's.
+- **Fix:** the upgrade first parsed without that stage (`swr-3o5`), and a full build's
+  article records then matched the 1.48 build's. `swr-ehw` then read the stage, so a lead's
+  lists are lists (the entry above).
 - **Guard:** a unit test parses a lead with a list. Comparing every article's `record` in
   `pages.sqlite` with the previous full build's found the bug. Do that for any parser upgrade,
   because the fixtures cover only fifteen articles.

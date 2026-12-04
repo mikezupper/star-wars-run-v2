@@ -4,7 +4,7 @@
 // what appears in it); and the best-known articles that link to it. Links go to the archive's
 // own pages; a link to an article this build doesn't have (the sample build) is plain text.
 import { html, nothing } from '@gyral/core';
-import type { Appearance, ArticleRecord, Field, Rich } from '../domain/article.js';
+import type { Appearance, ArticleRecord, Field, LeadBlock, Rich } from '../domain/article.js';
 import {
   displayTitle,
   letterPath,
@@ -43,6 +43,19 @@ export const rich = (runs: Rich, archive: Archive) =>
     const path = 'link' in run ? archive.pathOf(run.link) : undefined;
     return path === undefined ? run.text : html`<a href=${path}>${run.text}</a>`;
   });
+
+/** A paragraph of the lead, or one of its lists: numbered for a `#` list. */
+const leadBlock = (block: LeadBlock, archive: Archive) => {
+  if (!('items' in block)) return html`<p>${rich(block, archive)}</p>`;
+  const items = block.items.map((item) => html`<li>${rich(item, archive)}</li>`);
+  return block.ordered === true
+    ? html`<ol>
+        ${items}
+      </ol>`
+    : html`<ul>
+        ${items}
+      </ul>`;
+};
 
 export const articleMeta = (entry: Entry): PageMeta => ({
   path: entry.path,
@@ -219,9 +232,7 @@ export function articleBody(
         }
       </header>
       ${keyFacts(facts)}
-      <div>
-        ${record.lead.map((p) => html`<p>${rich(p, archive)}</p>`)} ${creditLine(entry.title)}
-      </div>
+      <div>${record.lead.map((block) => leadBlock(block, archive))} ${creditLine(entry.title)}</div>
       ${
         facts.length === 0
           ? nothing

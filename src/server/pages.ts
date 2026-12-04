@@ -12,7 +12,7 @@ import {
   type Entry,
   type Summary,
 } from '../domain/archive.js';
-import type { ArticleRecord, Rich } from '../domain/article.js';
+import { blockTexts, type ArticleRecord, type Rich } from '../domain/article.js';
 import { tokens } from '../domain/search.js';
 import type { LinkGraph } from '../domain/links.js';
 import type { Assets } from '../render/layout.js';
@@ -88,7 +88,10 @@ function writeSearch(
   const plain = (runs: Rich) => runs.map((r) => r.text).join('');
   for (const [title, record] of data.articles) {
     if (/\(disambiguation\)$/.test(title)) continue;
-    const body = [...record.lead.map(plain), ...record.fields.flatMap((f) => f.items.map(plain))];
+    const body = [
+      ...record.lead.flatMap(blockTexts).map(plain),
+      ...record.fields.flatMap((f) => f.items.map(plain)),
+    ];
     text.run(title, displayTitle(title), body.join('\n'));
   }
   db.exec("INSERT INTO texts(texts) VALUES ('optimize')");
