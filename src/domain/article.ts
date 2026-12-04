@@ -8,6 +8,23 @@ export type Run = { readonly text: string } | { readonly text: string; readonly 
 /** Text with links. */
 export type Rich = readonly Run[];
 
+/** A list in an article's lead: one item per `*` or `#` line, nested lines included. */
+export interface LeadList {
+  readonly items: readonly Rich[];
+  /** A `#` list, numbered. */
+  readonly ordered?: true;
+}
+
+/**
+ * A block of the lead: a paragraph, or a list. A paragraph is plain `Rich`, as it was before
+ * lists, so snapshots and pages written before them read the same (swr-ehw).
+ */
+export type LeadBlock = Rich | LeadList;
+
+/** The rich text of a lead block: the paragraph, or each list item. */
+export const blockTexts = (block: LeadBlock): readonly Rich[] =>
+  'items' in block ? block.items : [block];
+
 /** One infobox field: one item, or several when the source lists them. */
 export interface Field {
   readonly name: string;
@@ -45,8 +62,8 @@ export interface ParsedArticle {
    */
   readonly counterpart?: string;
   readonly fields: readonly Field[];
-  /** The paragraphs before the first heading. */
-  readonly lead: readonly Rich[];
+  /** The paragraphs and lists before the first heading. */
+  readonly lead: readonly LeadBlock[];
   /** The Appearances section, in its order (for a work, its cast; else, its works). */
   readonly appearances?: readonly Appearance[];
 }

@@ -26,7 +26,10 @@ at **80.45% branch coverage** (80.4% on 0.3.8), the API bundle, the **396-page s
 Chromium smoke in both themes, including the dev server. One core resolves.
 
 - **`gyral-cd0` is fixed:** `parse()` now runs `on()` parsers in Node. The search island's
-  hand-written modifier check and its ESLint directive can go (`swr-3f1`).
+  key parser is now `on('keydown', { keys, modifiers: { alt: false, ctrl: false, meta: false } })`,
+  so its hand-written modifier check and ESLint directive went (`swr-3f1`). The existing tests,
+  which pass their own `keydown` event with modifier flags, passed unchanged. A partial
+  `modifiers` record kept Shift free, as before; `'none'` would have refused Shift+ArrowDown.
 - **Nothing else in 0.3.9 or 0.3.10 reached this site.** Neither island renders a
   `<noscript>`, no test expected a development hydration mismatch as a `GyralError`, and the
   client is built with Vite.

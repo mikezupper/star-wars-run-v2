@@ -64,5 +64,11 @@ describe('article previews', () => {
     expect(articlePreview(entry, { ...article, lead: [[{ text: 'No punctuation' }]] }).lead).toBe(
       'No punctuation',
     );
+    // The first paragraph, past a list; a lead that is only a list gives its first item.
+    const list = { items: [[{ text: 'An item.' }], [{ text: 'Another.' }]] };
+    expect(
+      articlePreview(entry, { ...article, lead: [list, [{ text: 'The paragraph.' }]] }).lead,
+    ).toBe('The paragraph.');
+    expect(articlePreview(entry, { ...article, lead: [list] }).lead).toBe('An item.');
   });
 });

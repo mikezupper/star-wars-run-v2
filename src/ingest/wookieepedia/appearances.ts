@@ -5,7 +5,7 @@
 // and the markers after it ({{1st}}, {{Mo}}, {{Flash}}…). Titles are resolved later
 // (links.ts), so a line keeps every candidate title in order.
 import Parser from 'wikiparser-node';
-import { decodeEntities, PARSE_UP_TO } from './wikitext.js';
+import { decodeEntities } from './wikitext.js';
 
 /** A work before link resolution: what to show, and the titles that might be its article. */
 export interface ParsedAppearance {
@@ -123,7 +123,7 @@ const linkTarget = (node: Node): string => {
 
 /** One `*` line → the work it names, or `undefined` when it names none. */
 export function parseAppearanceLine(line: string, noncanon: boolean): ParsedAppearance | undefined {
-  const root = Parser.parse(line.replace(/^\*+\s*/, ''), false, PARSE_UP_TO) as unknown as Node;
+  const root = Parser.parse(line.replace(/^\*+\s*/, '')) as unknown as Node;
   const nodes = root.childNodes;
   const markers = nodes
     .filter((n) => n.type === 'template' && MARKERS.has(templateName(n).toLowerCase()))

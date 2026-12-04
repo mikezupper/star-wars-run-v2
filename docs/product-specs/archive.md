@@ -51,8 +51,9 @@ Browsers without the effect, and visitors without JavaScript, see only the worki
 
 ## Articles
 
-- **Lead:** the paragraphs before the first heading, with each link to an article in the
-  archive kept as a link, and other links as plain text.
+- **Lead:** the paragraphs and lists before the first heading, with each link to an article in
+  the archive kept as a link, and other links as plain text. A bulleted or numbered list shows
+  as a list; an indented line stays in its paragraph.
 - **Facts:** the infobox, field by field. A field with several values lists each one.
 - **Credit:** every article names and links its Wookieepedia source and CC BY-SA 3.0
   ([CONTENT-LICENSE.md](../../CONTENT-LICENSE.md)).

@@ -1,6 +1,6 @@
 // The header and results-page forms stay plain GET forms. Hydration adds a manual-selection
 // combobox in light DOM, preserving fragment focus, labels and the shared stylesheet.
-import { call, define, html, nothing, prop, type Command } from '@gyral/core';
+import { call, define, html, nothing, on, prop, type Command } from '@gyral/core';
 import { askPath, looksLikeQuestion } from '../domain/ask.js';
 import { searchPath, type Result, type Results } from '../domain/search.js';
 import { isSection, SECTIONS, type Section } from '../domain/sections.js';
@@ -89,21 +89,27 @@ export const Search = define<State, Msg, Props>()('swr-site-search', {
       const next = (event as FocusEvent).relatedTarget;
       return next instanceof Node && target.contains(next) ? undefined : { _tag: 'Dismissed' };
     },
-    Key: ({ key, event }, { state }) => {
-      const e = event as KeyboardEvent;
-      // eslint-disable-next-line gyral/prefer-built-in -- on() parsers can't be tested DOM-free with @gyral/testing parse() yet (Gyral gyral-cd0)
-      if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || event.defaultPrevented)
+    // Alt, Ctrl and Meta mean a browser or system shortcut, so those keys decline and keep their
+    // default; Shift doesn't.
+    Key: on(
+      'keydown',
+      {
+        keys: ['ArrowDown', 'ArrowUp', 'Escape', 'Enter'],
+        modifiers: { alt: false, ctrl: false, meta: false },
+      },
+      ({ key, event }, { state }) => {
+        if (event.isComposing || event.defaultPrevented) return undefined;
+        if (
+          ((key === 'ArrowDown' || key === 'ArrowUp') && state.found.length > 0) ||
+          (key === 'Escape' && state.open) ||
+          (key === 'Enter' && state.open && state.active >= 0)
+        ) {
+          event.preventDefault();
+          return { _tag: 'Key', key };
+        }
         return undefined;
-      if (
-        ((key === 'ArrowDown' || key === 'ArrowUp') && state.found.length > 0) ||
-        (key === 'Escape' && state.open) ||
-        (key === 'Enter' && state.open && state.active >= 0)
-      ) {
-        event.preventDefault();
-        return { _tag: 'Key', key };
-      }
-      return undefined;
-    },
+      },
+    ),
   },
   update: {
     Hydrated: (s) => ({ ...s, live: true }),

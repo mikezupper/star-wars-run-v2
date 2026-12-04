@@ -842,6 +842,11 @@
       gap: 1em;
       max-inline-size: var(--measure);
 
+      /* A list in the lead (swr-ehw): bullets or numbers, indented less than the default. */
+      & > :is(ul, ol) {
+        padding-inline-start: 1.25em;
+      }
+
       & > p:last-child {
         color: var(--text-muted);
       }

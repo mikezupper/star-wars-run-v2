@@ -184,12 +184,15 @@ except TypeScript. What each move needed:
   2.0 also changes some SQL that visitors and Ask can write: `x -> x + 1` lambdas are off by
   default, `~` matches part of a string, and integer division by zero is an error. The
   server's own queries use none of these.
-- **wikiparser-node 2** builds list items by default, in a new last parse stage that the
-  walks in `src/ingest/wookieepedia/` don't read. Every test passed, yet 2,727 leads lost
-  their lists ([lessons learned](../lessons-learned.md)). Both parse calls now stop before
-  that stage (`PARSE_UP_TO`), and a full build's article records match the 1.48 build's.
-  `PARSER` in `src/ingest/wookieepedia/ingest.ts` names the new version, so the next
-  `pnpm build` ingests the dump again rather than reuse a snapshot 1.48 parsed.
+- **wikiparser-node 2** builds list items by default, in a new last parse stage (`list-range`)
+  that nests each item's nodes. The ingest's walks didn't read it: every test passed, yet
+  2,727 leads lost their lists ([lessons learned](../lessons-learned.md)). The upgrade first
+  parsed without that stage, which matched the 1.48 build exactly. `swr-ehw` then read it. A
+  lead's `*` and `#` lines are lists (`LeadList` in `src/domain/article.ts`), rendered as
+  `<ul>` and `<ol>`: 2,699 articles have one. A template on a list line is the infobox only
+  when it spans lines, so citations no longer are: 8 articles, and two era overviews move from
+  `/galaxy/` to `/other/`. `SNAPSHOT_VERSION` is 4, so the next `pnpm build` ingests the dump
+  again.
 - **Vite 8.4** deprecates `build.rollupOptions`. `vite.config.ts`, `scripts/build-api.ts` and
   `scripts/build-sw.ts` use `rolldownOptions`.
 - **stylelint 18 with stylelint-plugin-use-baseline 1.5**, whose data counts anchor
@@ -199,6 +202,7 @@ except TypeScript. What each move needed:
   it opens one.
 - **Gyral 0.3.10** needed only the three pins: no codemod and no code change. The copied
   reference docs now come from gyral.dev at `f9dd994`, the 0.3.10 docs. 0.3.9 fixed
-  `gyral-cd0`, so the search island's modifier check can move to `on()` (`swr-3f1`).
+  `gyral-cd0`, so the search island's key parser now uses `on()` with a key filter and no
+  ESLint directive (`swr-3f1`).
 - **`pnpm docker:build` pulls** (`docker build --pull`), so every build takes the latest patch
   release of `node:26-slim` and `caddy:2-alpine`.

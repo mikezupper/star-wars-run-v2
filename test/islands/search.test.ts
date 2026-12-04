@@ -146,6 +146,19 @@ describe('search suggestions', () => {
       { metaKey: true },
     ])
       expect(key('ArrowDown', ready(), extra).parsed).toBeUndefined();
+    // Shift isn't a shortcut modifier here: Shift+ArrowDown still moves through the list.
+    expect(key('ArrowDown', ready(), { shiftKey: true }).parsed).toEqual({
+      _tag: 'Key',
+      key: 'ArrowDown',
+    });
+    expect(
+      parse(
+        Search,
+        'Key',
+        { key: 'ArrowDown', modifiers: { ctrl: true } },
+        { state: ready(), props },
+      ),
+    ).toBeUndefined();
     expect(
       parse(
         Search,

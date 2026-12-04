@@ -42,11 +42,12 @@ describe('the link graph', () => {
     const work = {
       ...article('A New Hope'),
       fields: [{ name: 'Director', items: [[{ text: 'George Lucas', link: 'George Lucas' }]] }],
+      lead: [{ items: [[{ text: 'Han', link: 'Han Solo' }]] }],
       appearances: [
         { text: 'Luke', link: 'Luke', markers: [] },
         { text: 'Nobody', markers: [] },
       ],
     };
-    expect(outgoing(work)).toEqual(new Set(['George Lucas', 'Luke']));
+    expect(outgoing(work)).toEqual(new Set(['George Lucas', 'Han Solo', 'Luke']));
   });
 });

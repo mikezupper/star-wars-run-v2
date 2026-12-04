@@ -1,7 +1,7 @@
 // The archive's links, turned around: for each article, how many articles link to it and which
 // of those are best known. A page shows the count ("linked from 3,729 articles") and the best
 // known of them ("Linked from"); search and Ask rank by the count (src/domain/search.ts).
-import type { ArticleRecord, Rich } from './article.js';
+import { blockTexts, type ArticleRecord, type Rich } from './article.js';
 
 /** The articles this one links to, from its lead, its facts and its appearances; not itself. */
 export function outgoing(article: ArticleRecord): Set<string> {
@@ -9,7 +9,7 @@ export function outgoing(article: ArticleRecord): Set<string> {
   const add = (runs: Rich) => {
     for (const run of runs) if ('link' in run) targets.add(run.link);
   };
-  for (const paragraph of article.lead) add(paragraph);
+  for (const text of article.lead.flatMap(blockTexts)) add(text);
   for (const field of article.fields) for (const item of field.items) add(item);
   for (const a of article.appearances ?? []) if (a.link !== undefined) targets.add(a.link);
   targets.delete(article.title);
