@@ -17,11 +17,13 @@ if (git('status', '--porcelain', '--untracked-files=no') !== '') {
   console.warn(`warning: uncommitted changes are in the build, so it won't match ${sha} exactly`);
 }
 const tags = (name: string) => ['-t', `${name}:${sha}`, '-t', `${name}:latest`];
+// --pull: the base images are major-version tags (node:26-slim, caddy:2-alpine), so each build
+// takes their latest patch release instead of whatever this machine pulled last.
 // The site's image (the Dockerfile's last stage), then the API's: the same build stage
 // (cached), then its own small stage.
 for (const args of [
-  ['build', '--platform', 'linux/amd64', ...tags(image), '.'],
-  ['build', '--platform', 'linux/amd64', '--target', 'api', ...tags(`${image}-api`), '.'],
+  ['build', '--pull', '--platform', 'linux/amd64', ...tags(image), '.'],
+  ['build', '--pull', '--platform', 'linux/amd64', '--target', 'api', ...tags(`${image}-api`), '.'],
 ]) {
   console.log(`docker ${args.join(' ')}`);
   const status = spawnSync('docker', args, { stdio: 'inherit' }).status ?? 1;

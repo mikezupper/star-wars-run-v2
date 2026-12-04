@@ -155,6 +155,15 @@ describe('edge cases', () => {
     });
   });
 
+  it('keeps the text and links of list items in the lead', () => {
+    // wikiparser-node 2 builds list items by default, and the walk dropped them (swr-3o5).
+    const text = lead(
+      'It has these insert sets:\n* [[Darth Maul|25 Years of Darth Maul]]\n* Embrace the Darkside',
+    ).join('\n');
+    expect(text).toContain('[25 Years of Darth Maul→Darth Maul]');
+    expect(text).toContain('Embrace the Darkside');
+  });
+
   it('cuts at the first section heading', () => {
     expect(opening('Lead.\n== History ==\nLater.')).toBe('Lead.\n');
     expect(opening('No headings.')).toBe('No headings.');

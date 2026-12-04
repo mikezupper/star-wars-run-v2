@@ -46,6 +46,14 @@ const SKIP_FIELD = /^(?:name|type|image\d*|option\d*|imagebg|caption\d*|width)$/
 /** A separator inside rich text: a new list item, or a line break. */
 const BREAK = '\u0000';
 
+/**
+ * The last stage to parse: every one but wikiparser-node 2's `list-range`, which nests each list
+ * item's nodes inside the item. The walks here read a list as its marker followed by the line's
+ * nodes, as 1.x parsed it, so with that stage they dropped the items: 2,727 leads lost text
+ * (swr-3o5).
+ */
+export const PARSE_UP_TO = 'converter';
+
 const templateName = (node: Node): string => (node.name ?? '').replace(/^Template:/, '').trim();
 
 const children = (node: Node, type: string): Node[] =>
@@ -301,7 +309,7 @@ export const opening = (wikitext: string): string => {
  * those whose title ends in `/Legends` (the canon article has the plain title), which may not.
  */
 export function parseArticle(title: string, wikitext: string): ParsedArticle {
-  const root = Parser.parse(opening(wikitext)) as unknown as Node;
+  const root = Parser.parse(opening(wikitext), false, PARSE_UP_TO) as unknown as Node;
   const top = root.childNodes;
   const topTemplate = top.find((n) => n.type === 'template' && templateName(n) === 'Top');
   const topParameters =

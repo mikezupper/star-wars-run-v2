@@ -51,6 +51,11 @@ The three files the app needs are in `dist-api/`: `pages.sqlite`, `archive.duckd
 If a change alters the format of `pages.sqlite`, which is rare and its commit says so, rebuild the
 data with that commit before deploying it.
 
+Since `swr-3o5` (December 2026), the build writes `archive.duckdb` with DuckDB 2.0, in a storage
+format that API images from before that commit can't open. The newer images read the older
+archive too, so deploy the image first and the data after it. Rolling the image back past
+`swr-3o5` means rolling the data back as well.
+
 ### Put it in a volume
 
 `STARWARS_DATA` in `.env` says where the app reads the data, mounted read-only at `/app/data`.

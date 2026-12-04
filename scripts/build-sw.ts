@@ -49,7 +49,7 @@ export async function buildServiceWorker(
       write: false,
       minify: true,
       emptyOutDir: false,
-      rollupOptions: {
+      rolldownOptions: {
         input: 'src/offline/sw.ts',
         output: { format: 'iife', entryFileNames: 'sw.js' },
       },

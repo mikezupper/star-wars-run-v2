@@ -6,10 +6,12 @@
 # read-only volume at /app/data, so a build here needs no Wookieepedia dump and takes minutes.
 # `pnpm docker:build` builds both; deploy/compose.yml runs them (docs/deploy.md).
 
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 WORKDIR /app
-RUN corepack enable
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Node 25 and later ship without corepack, so npm installs the pnpm that package.json pins.
+RUN npm install -g --no-audit --no-fund \
+      "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
 RUN pnpm install --frozen-lockfile
 COPY . .
 # The client (hashed CSS and JS), the API's one-file bundle (which records those names), then
@@ -19,7 +21,7 @@ RUN pnpm exec vite build && pnpm build:api && pnpm build:image
 # The app: Node and the bundled service. Debian, not Alpine: DuckDB's native module is built
 # for glibc. Only that module is installed, at the version package.json pins. Its data is
 # mounted at /app/data (read-only); the question log is the /data volume.
-FROM node:24-slim AS api
+FROM node:26-slim AS api
 WORKDIR /app
 COPY package.json ./package.source.json
 RUN npm install --no-save --omit=dev --no-audit --no-fund \

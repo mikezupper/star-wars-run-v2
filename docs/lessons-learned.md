@@ -13,6 +13,22 @@ Each entry has four parts:
 
 ---
 
+## wikiparser-node 2 dropped list items from 2,727 leads (2026-12-04)
+
+- **Symptom:** after the upgrade from wikiparser-node 1.48 to 2.2.1, `pnpm check` passed, but
+  a full build's leads lost every list that followed their text. "2024 Topps Star Wars Chrome
+  Black" ended at "the following insert sets:", with no sets.
+- **Cause:** 2.0 builds list items by default, in a last parse stage (`list-range`) that
+  nests each item's nodes inside it. The lead's walk reads a list as its marker followed by
+  the line's nodes, as 1.x parsed it, so it skipped the items. None of the fifteen fixtures
+  has a list in its lead.
+- **Fix:** both parse calls stop at the stage before it (`PARSE_UP_TO` in
+  `src/ingest/wookieepedia/wikitext.ts`, `swr-3o5`). A full build's article records then
+  matched the 1.48 build's.
+- **Guard:** a unit test parses a lead with a list. Comparing every article's `record` in
+  `pages.sqlite` with the previous full build's found the bug. Do that for any parser upgrade,
+  because the fixtures cover only fifteen articles.
+
 ## Preview delegation missed focus changes inside Explore (2026-10-10)
 
 - **Symptom:** the new card opened on article pages, but focusing an Explore result from

@@ -26,7 +26,7 @@ export interface IngestOptions {
   readonly force?: boolean;
 }
 
-const PARSER = 'wikiparser-node@1.48.0';
+const PARSER = 'wikiparser-node@2.2.1';
 
 /** The snapshot already in `out`, if it was built from this dump by this code. */
 async function current(out: string, sha256: string): Promise<Meta | undefined> {

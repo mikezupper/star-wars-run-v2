@@ -15,6 +15,6 @@ export default defineConfig({
     // Fonts stay files, however small: the CSP allows fonts from the site only (font-src 'self'),
     // not the data: URIs Vite would inline them as. Other small assets inline as usual.
     assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
-    rollupOptions: { input: ['src/page.ts', 'src/styles/site.css'] },
+    rolldownOptions: { input: ['src/page.ts', 'src/styles/site.css'] },
   },
 });
