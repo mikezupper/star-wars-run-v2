@@ -30,8 +30,8 @@ await build({
     ssr: 'scripts/api.ts',
     outDir: '.server',
     emptyOutDir: true,
-    target: 'node24',
-    rollupOptions: { output: { entryFileNames: 'api.mjs', codeSplitting: false } },
+    target: 'node26',
+    rolldownOptions: { output: { entryFileNames: 'api.mjs', codeSplitting: false } },
   },
   define: { __SITE_ASSETS__: JSON.stringify(assets ?? null) },
   // The Node adapter re-exports gyralDevServer, which dynamically imports Vite. Keep that

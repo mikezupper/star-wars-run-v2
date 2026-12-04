@@ -1368,18 +1368,17 @@
     }
   }
 
-  @supports (position-anchor: auto) {
-    #link-preview {
-      position: fixed;
-      inset: auto;
-      /* showPopover({ source }) supplies an implicit anchor, including from shadow DOM. */
-      position-anchor: auto;
-      position-area: bottom span-right;
-      position-try-fallbacks:
-        flip-block,
-        flip-inline,
-        flip-block flip-inline;
-    }
+  /* Anchor positioning is Baseline newly available (2026), so it needs no @supports guard. */
+  #link-preview {
+    position: fixed;
+    inset: auto;
+    /* showPopover({ source }) supplies an implicit anchor, including from shadow DOM. */
+    position-anchor: auto;
+    position-area: bottom span-right;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
   }
 
   nav[data-pagination] {

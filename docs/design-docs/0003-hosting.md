@@ -10,7 +10,7 @@ Cloudflare's edge or the browser cache without reaching the VPS.
 
 ## Decision
 
-- The site ships as **two Docker images** (`Dockerfile`), built from one `node:24-slim` stage
+- The site ships as **two Docker images** (`Dockerfile`), built from one `node:26-slim` stage
   that runs `pnpm build`. The build ingests the Wookieepedia dump, mounted from a build context
   that holds only the dump, so the dump never lands in a layer
   ([0007-wookieepedia.md](0007-wookieepedia.md)).

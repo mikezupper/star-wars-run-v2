@@ -26,7 +26,7 @@ The details are in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 
 ## Run it
 
-You need Node 24 or later and pnpm 10.
+You need Node 26 or later and pnpm 12.
 
 The site is built from Wookieepedia's dump, `starwars_pages_current.xml.7z` (about 260 MB), from
 [Fandom's database dumps](https://starwars.fandom.com/wiki/Special:Statistics). Put it in

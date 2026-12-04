@@ -47,7 +47,7 @@ browser ──► Caddy ──► static files: pages, search (Pagefind), title 
                                      └──► the model's endpoint (key from the environment)
 ```
 
-1. **One API service** (`src/server/`, its own container, Node 24) answers:
+1. **One API service** (`src/server/`, its own container, Node 26) answers:
    - `POST /api/ask`: the whole Ask pipeline (plan, resolve names, write SQL, check and run it,
      summarize), streamed back as server-sent events, one per step, then the answer. The browser
      sends a question and its history; it never sees the model or the key.

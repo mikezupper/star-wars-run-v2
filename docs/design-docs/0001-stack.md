@@ -23,7 +23,7 @@ repo follows.
   `noUncheckedIndexedAccess`. No Effect.
 - **Vite** for the dev server and the client build. **Vitest** for tests.
 - **pnpm**, with versions pinned to match gyral.dev. `@gyral/core`, `@gyral/ssr` and
-  `@gyral/testing` use 0.3.8 from npm (2026-10-29; the first official npm release was 0.3.1,
+  `@gyral/testing` use 0.3.10 from npm (2026-12-04; the first official npm release was 0.3.1,
   on 2026-10-11). The vendored
   prerelease tarballs and their overrides are removed. The `lit-html` 3.3.0 pin that 0.2
   needed went with Lit.
@@ -161,3 +161,44 @@ under `@gyral/testing`'s `parse()` without a DOM yet (Gyral `gyral-cd0`), and th
 tests run in Node, so the check stays, with a justified ESLint directive.
 
 The copied reference docs now come from gyral.dev at `69aaea3`, the 0.3.8 docs (`swr-qpd`).
+
+## Dependencies, Node 26 and Gyral 0.3.10 (`swr-3o5`, 2026-12-04)
+
+Every dependency, the pnpm pin and both Docker base images moved to their latest releases,
+except TypeScript. What each move needed:
+
+- **Node 26**, the active LTS, replaces Node 24: `engines`, `@types/node`, both Dockerfile
+  stages (`node:26-slim`), the API bundle's `node26` target and the local CI workflow. Node 25
+  and later ship without corepack, so the Dockerfile installs the pnpm that `packageManager`
+  names with npm.
+- **pnpm 12** reads its settings from `pnpm-workspace.yaml`, not `package.json` or `.npmrc`,
+  and fails an install when a dependency with an install script isn't listed in `allowBuilds`.
+  esbuild is listed as `false`: pnpm 10 skipped its postinstall too. The Dockerfile copies the
+  file before `pnpm install`.
+- **TypeScript stays at 6.0.3.** 7.0 is out, but `typescript-eslint` 8.74 accepts only
+  TypeScript below 6.1.
+- **DuckDB 2.0** (`@duckdb/node-api` 2.0.1-r.1) opens the archives and question logs 1.5 wrote,
+  and keeps their storage version when it writes to them. A file it creates uses storage
+  version 69, which 1.5 can't open. So an `archive.duckdb` built from this commit on needs an
+  API image from this commit on: deploy the image before the data ([deploy.md](../deploy.md)).
+  2.0 also changes some SQL that visitors and Ask can write: `x -> x + 1` lambdas are off by
+  default, `~` matches part of a string, and integer division by zero is an error. The
+  server's own queries use none of these.
+- **wikiparser-node 2** builds list items by default, in a new last parse stage that the
+  walks in `src/ingest/wookieepedia/` don't read. Every test passed, yet 2,727 leads lost
+  their lists ([lessons learned](../lessons-learned.md)). Both parse calls now stop before
+  that stage (`PARSE_UP_TO`), and a full build's article records match the 1.48 build's.
+  `PARSER` in `src/ingest/wookieepedia/ingest.ts` names the new version, so the next
+  `pnpm build` ingests the dump again rather than reuse a snapshot 1.48 parsed.
+- **Vite 8.4** deprecates `build.rollupOptions`. `vite.config.ts`, `scripts/build-api.ts` and
+  `scripts/build-sw.ts` use `rolldownOptions`.
+- **stylelint 18 with stylelint-plugin-use-baseline 1.5**, whose data counts anchor
+  positioning, `position-anchor: auto` included, as Baseline newly available. The link
+  preview's `@supports` guard went. A browser without anchor positioning still gets no
+  preview, because `src/previews.ts` checks `CSS.supports('position-anchor', 'auto')` before
+  it opens one.
+- **Gyral 0.3.10** needed only the three pins: no codemod and no code change. The copied
+  reference docs now come from gyral.dev at `f9dd994`, the 0.3.10 docs. 0.3.9 fixed
+  `gyral-cd0`, so the search island's modifier check can move to `on()` (`swr-3f1`).
+- **`pnpm docker:build` pulls** (`docker build --pull`), so every build takes the latest patch
+  release of `node:26-slim` and `caddy:2-alpine`.

@@ -1,0 +1,8 @@
+# pnpm's settings: since pnpm 11 they live here, not in package.json or .npmrc. This is one
+# package, not a monorepo. The Dockerfile copies this file before `pnpm install`.
+#
+# allowBuilds: which dependencies may run install scripts. An unlisted one with a script fails
+# the install. esbuild's postinstall only checks the binary its platform package already ships,
+# so it stays off, as pnpm 10 already ran it.
+allowBuilds:
+  esbuild: false

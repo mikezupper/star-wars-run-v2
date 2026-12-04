@@ -1,6 +1,6 @@
 # Gyral feedback from starwars.run
 
-For the Gyral team. Updated 2026-10-29 for 0.3.8 (`swr-g9t`); 0.3.7 was `swr-hfr`, and the
+For the Gyral team. Updated 2026-12-04 for 0.3.10 (`swr-3o5`); 0.3.8 was `swr-g9t`, 0.3.7 was `swr-hfr`, and the
 official 0.3.1 review was `2137e43` (`swr-7f1.11.7`; feedback review `swr-24u`). The dated
 reports below preserve the results from next.6 and next.9; their API names, application shape
 and measurements describe those versions.
@@ -16,6 +16,20 @@ modules from rendered tags. We have used Gyral since 0.1, through 0.2 (on Lit), 
 
 So this is one team's view: a large multi-page site with two islands. We don't use
 `@gyral/router`, stores, forms or `@gyral/http`, and say nothing about them here.
+
+## 0.3.10 results (2026-12-04)
+
+The upgrade from 0.3.8 needed only the three pins and the lockfile. The codemod has no
+rewrites for 0.3.9 or 0.3.10, and none were needed. Node 26, Vite 8.4 and Vitest 5.1 moved
+in the same change (ADR 0001), so `pnpm check` tested them together: **333 tests in 35 files**
+at **80.45% branch coverage** (80.4% on 0.3.8), the API bundle, the **396-page sample** and
+Chromium smoke in both themes, including the dev server. One core resolves.
+
+- **`gyral-cd0` is fixed:** `parse()` now runs `on()` parsers in Node. The search island's
+  hand-written modifier check and its ESLint directive can go (`swr-3f1`).
+- **Nothing else in 0.3.9 or 0.3.10 reached this site.** Neither island renders a
+  `<noscript>`, no test expected a development hydration mismatch as a `GyralError`, and the
+  client is built with Vite.
 
 ## 0.3.8 results (2026-10-29)
 
