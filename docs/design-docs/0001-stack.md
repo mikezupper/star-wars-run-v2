@@ -199,6 +199,7 @@ except TypeScript. What each move needed:
   it opens one.
 - **Gyral 0.3.10** needed only the three pins: no codemod and no code change. The copied
   reference docs now come from gyral.dev at `f9dd994`, the 0.3.10 docs. 0.3.9 fixed
-  `gyral-cd0`, so the search island's modifier check can move to `on()` (`swr-3f1`).
+  `gyral-cd0`, so the search island's key parser now uses `on()` with a key filter and no
+  ESLint directive (`swr-3f1`).
 - **`pnpm docker:build` pulls** (`docker build --pull`), so every build takes the latest patch
   release of `node:26-slim` and `caddy:2-alpine`.
